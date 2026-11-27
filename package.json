@@ -1,0 +1,22 @@
+{
+  "name": "ym-optimization",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GPU, CPU and RAM optimizer addon + Electron flags companion launcher for Yandex Music Desktop (PulseSync).",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/npchc/ym-optimization.git"
+  },
+  "license": "GPL-3.0-or-later",
+  "author": "npchc",
+  "scripts": {
+    "build": "node ./scripts/build.mjs",
+    "install:addon": "node ./scripts/build.mjs && node ./scripts/install.mjs",
+    "pack:pext": "node ./scripts/build.mjs && node ./scripts/pack-pext.mjs",
+    "check": "node --check ./src/script.js && node --check ./scripts/build.mjs && node --check ./scripts/install.mjs && node --check ./scripts/pack-pext.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
