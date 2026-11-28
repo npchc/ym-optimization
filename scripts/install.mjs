@@ -27,20 +27,7 @@ if (!resetSettings && fs.existsSync(existingSettingsPath)) {
     preservedSettings = fs.readFileSync(existingSettingsPath, 'utf8');
 }
 
-function copyRecursive(src, dest) {
-    fs.mkdirSync(dest, { recursive: true });
-    for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-        const srcPath = path.join(src, entry.name);
-        const destPath = path.join(dest, entry.name);
-        if (entry.isDirectory()) {
-            copyRecursive(srcPath, destPath);
-        } else {
-            fs.copyFileSync(srcPath, destPath);
-        }
-    }
-}
-
-copyRecursive(distDir, targetDir);
+fs.cpSync(distDir, targetDir, { recursive: true });
 
 if (preservedSettings !== null) {
     // Merge new default keys while preserving existing user choices

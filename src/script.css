@@ -1,9 +1,11 @@
 /* ============================================================================
- * YM Turbo Boost — GPU & Compositor Diet + Minimalist Performance HUD
+ * YM Optimization — Theme-Safe GPU & Compositor Optimizer for PulseSync
  * All optimizations are gated by root attributes on <html> for zero-cost toggle.
  * ============================================================================ */
 
-/* 1. Disable expensive backdrop-filter blur passes (30+ layers over WebGL) */
+/* 1. Disable expensive backdrop-filter blur passes (Ultra / Custom mode)
+ * Intentionally does NOT override background-color on PlayerBar/Popover/Modal
+ * so light and custom PulseSync themes keep their intended palette. */
 html[data-ymtb-no-blur="1"] *,
 html[data-ymtb-no-blur="1"] *::before,
 html[data-ymtb-no-blur="1"] *::after {
@@ -11,15 +13,16 @@ html[data-ymtb-no-blur="1"] *::after {
     -webkit-backdrop-filter: none !important;
 }
 
-/* Keep translucent controls readable without blur */
-html[data-ymtb-no-blur="1"] [class*="PlayerBarDesktop_root"],
-html[data-ymtb-no-blur="1"] [class*="Popover"],
-html[data-ymtb-no-blur="1"] [class*="ContextMenu"],
-html[data-ymtb-no-blur="1"] [class*="Modal"] {
-    background-color: var(--ym-background-color-primary-enabled-popover, rgba(20, 20, 22, 0.94)) !important;
+/* 2. Scroll Boost — temporarily suspend backdrop-filter during active scroll
+ * Keeps glassmorphism themes intact at rest while eliminating scroll jank. */
+html[data-ymtb-scrolling="1"] *,
+html[data-ymtb-scrolling="1"] *::before,
+html[data-ymtb-scrolling="1"] *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
 
-/* 2. Simplify heavy CSS filters & shadows */
+/* 3. Simplify heavy CSS filters & shadows (Ultra / Custom mode) */
 html[data-ymtb-no-filter="1"] [class*="VibeBlock_vibeAnimation"],
 html[data-ymtb-no-filter="1"] [class*="VibeAnimation"],
 html[data-ymtb-no-filter="1"] [class*="Blur"],
@@ -27,7 +30,7 @@ html[data-ymtb-no-filter="1"] [class*="blur"] {
     filter: none !important;
 }
 
-/* 3. Disable background CSS animations & transitions (eliminates 60Hz RecalcStyle) */
+/* 4. Disable background CSS animations & transitions (eliminates 60Hz RecalcStyle) */
 html[data-ymtb-no-anim="1"] *,
 html[data-ymtb-no-anim="1"] *::before,
 html[data-ymtb-no-anim="1"] *::after {
@@ -37,7 +40,7 @@ html[data-ymtb-no-anim="1"] *::after {
     scroll-behavior: auto !important;
 }
 
-/* 4. Freeze all CSS animations while window is hidden / unfocused */
+/* 5. Freeze all CSS animations while window is minimized/hidden */
 html[data-ymtb-bg-paused="1"] *,
 html[data-ymtb-bg-paused="1"] *::before,
 html[data-ymtb-bg-paused="1"] *::after {
@@ -45,7 +48,7 @@ html[data-ymtb-bg-paused="1"] *::after {
     transition: none !important;
 }
 
-/* 5. Hide heavy WebGL Vibe canvas (either permanently or in background) */
+/* 6. Hide heavy WebGL Vibe canvas (either permanently or when minimized) */
 html[data-ymtb-hide-vibe="1"] [class*="VibeBlock_vibeAnimation"] canvas,
 html[data-ymtb-hide-vibe="1"] [class*="VibeAnimation"] canvas,
 html[data-ymtb-hide-vibe="1"] canvas[data-ymtb-vibe-canvas="1"] {
@@ -54,7 +57,7 @@ html[data-ymtb-hide-vibe="1"] canvas[data-ymtb-vibe-canvas="1"] {
     content-visibility: hidden !important;
 }
 
-/* 6. Content-visibility virtualization for long track/card lists */
+/* 7. Content-visibility virtualization for long track/card lists */
 html[data-ymtb-cv="1"] [data-test-id="TRACK_LIST_ITEM"],
 html[data-ymtb-cv="1"] [class*="HorizontalCardContainer_root"],
 html[data-ymtb-cv="1"] [class*="CommonTrack_root"],
@@ -64,7 +67,7 @@ html[data-ymtb-cv="1"] [class*="PlaylistCard_root"] {
     contain-intrinsic-size: auto 56px;
 }
 
-/* 7. Hide tracker iframes immediately before DOM removal */
+/* 8. Hide tracker iframes immediately before DOM removal */
 iframe[src*="tag-sandbox/gtag"],
 iframe[src*="tag-sandbox/fbq"],
 iframe[src*="mc.yandex.ru/metrika"],
@@ -74,114 +77,4 @@ iframe[src*="connect.facebook.net"] {
     width: 0 !important;
     height: 0 !important;
     visibility: hidden !important;
-}
-
-/* ============================================================================
- * Minimalist Performance HUD (zero backdrop-filter, zero layout thrash)
- * ============================================================================ */
-#ymtb-hud {
-    position: fixed;
-    right: 14px;
-    bottom: 92px;
-    z-index: 999999;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 156px;
-    padding: 8px 10px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    background: rgba(15, 16, 20, 0.92);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    color: #e4e4e7;
-    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-    font-size: 11px;
-    line-height: 1.35;
-    font-variant-numeric: tabular-nums;
-    user-select: none;
-    cursor: grab;
-    contain: layout style paint;
-}
-
-#ymtb-hud:active {
-    cursor: grabbing;
-}
-
-#ymtb-hud.ymtb-collapsed {
-    min-width: 0;
-    padding: 5px 9px;
-}
-
-#ymtb-hud .ymtb-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-#ymtb-hud .ymtb-brand {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 600;
-    color: #fafafa;
-    letter-spacing: 0.01em;
-}
-
-#ymtb-hud .ymtb-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 999px;
-    background: #22c55e;
-    flex-shrink: 0;
-}
-
-#ymtb-hud[data-state="bg"] .ymtb-dot {
-    background: #eab308;
-}
-
-#ymtb-hud[data-state="off"] .ymtb-dot {
-    background: #71717a;
-}
-
-#ymtb-hud .ymtb-badge {
-    font-size: 10px;
-    font-weight: 600;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: rgba(255, 204, 0, 0.14);
-    color: #ffcc00;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-#ymtb-hud .ymtb-rows {
-    display: grid;
-    grid-template-columns: auto auto;
-    column-gap: 14px;
-    row-gap: 3px;
-    padding-top: 5px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-#ymtb-hud.ymtb-collapsed .ymtb-rows {
-    display: none;
-}
-
-#ymtb-hud .ymtb-label {
-    color: #a1a1aa;
-}
-
-#ymtb-hud .ymtb-val {
-    text-align: right;
-    color: #f4f4f5;
-    font-weight: 500;
-}
-
-#ymtb-hud .ymtb-val.ymtb-good {
-    color: #4ade80;
-}
-
-#ymtb-hud .ymtb-val.ymtb-warn {
-    color: #facc15;
 }

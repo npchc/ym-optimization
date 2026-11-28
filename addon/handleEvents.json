@@ -14,13 +14,13 @@
         {
           "id": "preset",
           "name": "Профиль оптимизации",
-          "description": "Готовый пресет или ручная настройка отдельных пунктов ниже.",
+          "description": "Сбалансированный сохраняет визуал сторонних тем PulseSync, Ультра отключает blur и анимации ради максимума FPS.",
           "type": "selector",
           "value": "balanced",
           "defaultValue": "balanced",
           "options": [
             {
-              "name": "Сбалансированный (Рекомендуемый)",
+              "name": "Сбалансированный (Безопасный для тем)",
               "id": "balanced",
               "event": "balanced"
             },
@@ -44,47 +44,31 @@
       ]
     },
     {
-      "title": "Уровень 1 — GPU и графика",
+      "title": "Визуал и плавность",
       "items": [
         {
-          "id": "disableBackdropBlur",
-          "name": "Убрать backdrop-filter blur",
-          "description": "Заменяет 30+ тяжёлых blur-слоёв поверх WebGL на лёгкие полупрозрачные фоны.",
+          "id": "scrollBoost",
+          "name": "Scroll Boost (плавный скролл на тяжёлых темах)",
+          "description": "Временно отключает backdrop-filter на ~150 мс во время активной прокрутки списков. В покое стекло остаётся нетронутым.",
           "type": "button",
           "value": true,
           "defaultValue": true
-        },
-        {
-          "id": "disableHeavyFilters",
-          "name": "Упростить CSS-фильтры и тени",
-          "description": "Снижает нагрузку композитора Skia на GPU-процесс.",
-          "type": "button",
-          "value": true,
-          "defaultValue": true
-        },
-        {
-          "id": "disableCssAnimations",
-          "name": "Отключить фоновые CSS-анимации",
-          "description": "Убирает постоянные пересчёты стилей (RecalcStyle 60 раз/сек -> ~2 раза/сек).",
-          "type": "button",
-          "value": false,
-          "defaultValue": false
         },
         {
           "id": "vibeCanvasMode",
           "name": "WebGL-фон «Моей Волны»",
-          "description": "Нативное управление WebGL-воркером через PulseSync API (снижает GPU 3D до 0–7%).",
+          "description": "Нативное управление WebGL-воркером через PulseSync API (снижает GPU 3D до 0–10%).",
           "type": "selector",
           "value": "smart",
           "defaultValue": "smart",
           "options": [
             {
-              "name": "Умный (низкий FPS/разрешение в окне, 0% GPU в фоне)",
+              "name": "Умный (сниженный FPS/разрешение в окне, 0% GPU при сворачивании)",
               "id": "smart",
               "event": "smart"
             },
             {
-              "name": "Гасить WebGL только в фоне (0% GPU в фоне)",
+              "name": "Гасить WebGL только в фоне (0% GPU при сворачивании)",
               "id": "pause_bg",
               "event": "pause_bg"
             },
@@ -108,13 +92,13 @@
           "min": 5,
           "max": 60,
           "step": 5,
-          "value": 15,
-          "defaultValue": 15
+          "value": 20,
+          "defaultValue": 20
         },
         {
           "id": "vibeCanvasResolution",
           "name": "Разрешение WebGL-канваса «Моей Волны»",
-          "description": "Уменьшает буфер видеопамяти в gpu-process (по умолчанию 1400x1400 -> 360px даёт 15x меньше пикселей).",
+          "description": "Уменьшает буфер видеопамяти в gpu-process (1400x1400 -> 360px даёт в 15 раз меньше пикселей без видимой потери для размытого фона).",
           "type": "selector",
           "value": "360",
           "defaultValue": "360",
@@ -142,12 +126,12 @@
           ]
         },
         {
-          "id": "disableVibeDynamicEnergy",
-          "name": "Отключить динамический аудиоанализ волны",
-          "description": "Выключает useDynamicEnergy и перехват аудио-чанков (enableYaspChunkTap), снижая нагрузку CPU.",
+          "id": "downscaleListCovers",
+          "name": "Даунскейл обложек в списках треков",
+          "description": "Грузит 100x100/200x200 вместо 400x400/1000x1000 для мелких обложек (полноэкранный плеер и фоны не трогает).",
           "type": "button",
-          "value": false,
-          "defaultValue": false
+          "value": true,
+          "defaultValue": true
         },
         {
           "id": "enableContentVisibility",
@@ -160,31 +144,112 @@
       ]
     },
     {
-      "title": "Уровень 1 — Фоновый режим и FPS",
+      "title": "Фон и 2-й монитор",
       "items": [
         {
           "id": "backgroundThrottle",
-          "name": "Троттлинг в фоне (Gaming Mode)",
-          "description": "При сворачивании или потере фокуса замораживает анимации, гасит WebGL и снижает rAF. На звук не влияет.",
+          "name": "Троттлинг в фоне и на 2-м мониторе",
+          "description": "Снижает FPS на 2-м мониторе без фокуса и полностью замораживает анимации/WebGL при сворачивании. На звук не влияет.",
           "type": "button",
           "value": true,
           "defaultValue": true
         },
         {
+          "id": "unfocusedFps",
+          "name": "Лимит FPS на 2-м мониторе без фокуса (0 = заморозка)",
+          "description": "Мягкий лимит rAF и WebGL-волны, когда окно видно на 2-м мониторе, но фокус в игре или браузере.",
+          "type": "slider",
+          "min": 0,
+          "max": 30,
+          "step": 5,
+          "value": 10,
+          "defaultValue": 10
+        },
+        {
           "id": "backgroundFps",
-          "name": "Лимит FPS rAF в фоне (0 = пауза)",
-          "description": "Частота rAF при неактивном окне. 0 — полная заморозка до возврата фокуса.",
+          "name": "Лимит FPS при сворачивании (0 = пауза)",
+          "description": "Частота rAF в свёрнутом/скрытом окне. 0 — полная заморозка до возврата окна.",
           "type": "slider",
           "min": 0,
           "max": 15,
           "step": 1,
-          "value": 2,
-          "defaultValue": 2
+          "value": 0,
+          "defaultValue": 0
+        },
+        {
+          "id": "pauseBackgroundVideos",
+          "name": "Автопауза декоративных <video> (видео-обоев тем)",
+          "description": "Останавливает фоновые видео-обои сторонних тем, чтобы не нагружать GPU Video Decode впустую, и запускает обратно при возврате.",
+          "type": "selector",
+          "value": "hidden",
+          "defaultValue": "hidden",
+          "options": [
+            {
+              "name": "Только в свёрнутом окне",
+              "id": "hidden",
+              "event": "hidden"
+            },
+            {
+              "name": "В свёрнутом окне и при потере фокуса",
+              "id": "unfocused",
+              "event": "unfocused"
+            },
+            {
+              "name": "Не трогать",
+              "id": "off",
+              "event": "off"
+            }
+          ]
+        },
+        {
+          "id": "throttleBackgroundTimers",
+          "name": "Замедлять фоновые setInterval",
+          "description": "Замедляет UI-поллеры (>= 250 мс) до 1 раза в 3 секунды, пока окно не в фокусе или свёрнуто.",
+          "type": "button",
+          "value": true,
+          "defaultValue": true
+        }
+      ]
+    },
+    {
+      "title": "Продвинутые",
+      "items": [
+        {
+          "id": "disableBackdropBlur",
+          "name": "Полностью убрать backdrop-filter blur",
+          "description": "Отключает blur везде (включая темы PulseSync). Не перебивает цвет фона плеера, чтобы не ломать светлые и кастомные темы.",
+          "type": "button",
+          "value": false,
+          "defaultValue": false
+        },
+        {
+          "id": "disableHeavyFilters",
+          "name": "Упростить CSS-фильтры",
+          "description": "Убирает тяжёлые CSS-фильтры у элементов волны и blur-подложек.",
+          "type": "button",
+          "value": false,
+          "defaultValue": false
+        },
+        {
+          "id": "disableCssAnimations",
+          "name": "Отключить фоновые CSS-анимации",
+          "description": "Убирает постоянные пересчёты стилей (RecalcStyle 60 раз/сек -> ~2 раза/сек).",
+          "type": "button",
+          "value": false,
+          "defaultValue": false
+        },
+        {
+          "id": "disableVibeDynamicEnergy",
+          "name": "Отключить динамический аудиоанализ волны",
+          "description": "Выключает useDynamicEnergy и перехват аудио-чанков (enableYaspChunkTap), снижая нагрузку CPU.",
+          "type": "button",
+          "value": false,
+          "defaultValue": false
         },
         {
           "id": "foregroundFpsCap",
           "name": "Лимит FPS rAF в активном окне (0 = выкл)",
-          "description": "Ограничение rAF при открытом окне (например, 30 FPS снижает нагрев и CPU).",
+          "description": "Ограничение rAF при открытом окне (например, 30 FPS снижает нагрев на ноутбуках и 144 Гц мониторах).",
           "type": "slider",
           "min": 0,
           "max": 60,
@@ -193,30 +258,9 @@
           "defaultValue": 0
         },
         {
-          "id": "throttleBackgroundTimers",
-          "name": "Замедлять фоновые setInterval в фоне",
-          "description": "Замедляет UI-поллеры (>= 250 мс) до 1 раза в 3 секунды, пока окно свёрнуто.",
-          "type": "button",
-          "value": true,
-          "defaultValue": true
-        }
-      ]
-    },
-    {
-      "title": "Уровень 1 — Память, трекеры и сервисы мода",
-      "items": [
-        {
           "id": "blockTrackers",
           "name": "Блокировать трекеры (gtag, fbq, Метрика)",
           "description": "Вырезает кросс-доменные трекинговые iframe и скрипты (-120…240 МБ ОЗУ).",
-          "type": "button",
-          "value": true,
-          "defaultValue": true
-        },
-        {
-          "id": "downscaleListCovers",
-          "name": "Даунскейл обложек в списках треков",
-          "description": "Грузит 100x100/200x200 вместо 400x400/1000x1000 для мелких обложек в списках (полноэкранный плеер не трогает).",
           "type": "button",
           "value": true,
           "defaultValue": true
@@ -232,7 +276,7 @@
         {
           "id": "trimPassportIframe",
           "name": "Удалять скрытый iframe Паспорта (Агрессивный RAM)",
-          "description": "После авторизации удаляет скрытый 0x0 iframe yandex.ru/user-id (-1 renderer процесс, ~115 МБ WS). Для смены аккаунта понадобится перезапуск.",
+          "description": "После авторизации удаляет скрытый 0x0 iframe yandex.ru/user-id (-1 renderer процесс). Для смены аккаунта понадобится перезапуск.",
           "type": "button",
           "value": false,
           "defaultValue": false
@@ -248,88 +292,10 @@
         {
           "id": "disableUnusedModServices",
           "name": "Отключить фоновые сервисы (Discord RPC, Станция, Ynison)",
-          "description": "Выключает discordRPC, enableYandexStationCast и enableYnisonPlayerRemoteControl для экономии RAM и логов main-процесса.",
+          "description": "Выключает discordRPC, enableYandexStationCast и enableYnisonPlayerRemoteControl для экономии RAM.",
           "type": "button",
           "value": false,
           "defaultValue": false
-        }
-      ]
-    },
-    {
-      "title": "Уровень 2 — Флаги Electron (Companion Launcher)",
-      "items": [
-        {
-          "id": "launcherProfile",
-          "name": "Профиль флагов запуска Electron",
-          "description": "Читается скриптом ym-turbo-launcher.ps1 при запуске Яндекс Музыки (применяется после перезапуска через лаунчер).",
-          "type": "selector",
-          "value": "balanced",
-          "defaultValue": "balanced",
-          "options": [
-            {
-              "name": "Сбалансированный (V8 limit + кэш + process-per-site)",
-              "id": "balanced",
-              "event": "balanced"
-            },
-            {
-              "name": "Low-RAM (Жёсткий лимит памяти + минимум кэшей)",
-              "id": "low_ram",
-              "event": "low_ram"
-            },
-            {
-              "name": "No-GPU Ultra (--disable-gpu, без gpu-process ~250 МБ)",
-              "id": "no_gpu",
-              "event": "no_gpu"
-            },
-            {
-              "name": "Отключено (обычный запуск)",
-              "id": "off",
-              "event": "off"
-            }
-          ]
-        },
-        {
-          "id": "launcherV8HeapMB",
-          "name": "Лимит кучи V8 (МБ)",
-          "description": "Передаётся в --js-flags=--max-old-space-size=<N> --optimize-for-size.",
-          "type": "slider",
-          "min": 192,
-          "max": 512,
-          "step": 32,
-          "value": 256,
-          "defaultValue": 256
-        },
-        {
-          "id": "launcherCacheMB",
-          "name": "Лимит дискового/медиа-кэша Chromium (МБ)",
-          "description": "Ограничивает --disk-cache-size и --media-cache-size.",
-          "type": "slider",
-          "min": 32,
-          "max": 256,
-          "step": 32,
-          "value": 64,
-          "defaultValue": 64
-        },
-        {
-          "id": "launcherDisableSiteIsolation",
-          "name": "Объединять процессы (--process-per-site)",
-          "description": "Не плодит лишние renderer-процессы под каждый cross-origin iframe (-100…250 МБ WS).",
-          "type": "button",
-          "value": true,
-          "defaultValue": true
-        }
-      ]
-    },
-    {
-      "title": "Диагностика",
-      "items": [
-        {
-          "id": "showHud",
-          "name": "Показывать Performance HUD",
-          "description": "Компактная перетаскиваемая капсула с метриками (Vibe WebGL, rAF, JS Heap, DOM, трекеры, обложки).",
-          "type": "button",
-          "value": true,
-          "defaultValue": true
         },
         {
           "id": "enableLogging",
