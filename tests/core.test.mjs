@@ -12,6 +12,7 @@ import {
     shouldPauseVideos,
     isTrackerUrl,
     pickCoverTargetSize,
+    resolveCoverTargetSize,
     rewriteCoverUrl,
     createRafController,
 } from '../src/core.js';
@@ -98,6 +99,37 @@ test('tracker matcher and cover URL downscaler behave accurately', () => {
     assert.equal(
         rewriteCoverUrl('https://avatars.yandex.net/get-music-content/123/abc/100x100', '/200x200'),
         'https://avatars.yandex.net/get-music-content/123/abc/100x100',
+    );
+});
+
+test('resolveCoverTargetSize avoids layout reads on setAttribute hot path', () => {
+    assert.equal(
+        resolveCoverTargetSize({ inHighResAncestor: true, inListAncestor: true, attrWidth: 48, dpr: 2 }),
+        null,
+    );
+    assert.equal(
+        resolveCoverTargetSize({ inListAncestor: true, dpr: 1 }),
+        '/100x100',
+    );
+    assert.equal(
+        resolveCoverTargetSize({ inListAncestor: true, inCardAncestor: true, dpr: 1 }),
+        '/200x200',
+    );
+    assert.equal(
+        resolveCoverTargetSize({ attrWidth: 80, inListAncestor: false, dpr: 2 }),
+        '/200x200',
+    );
+    assert.equal(
+        resolveCoverTargetSize({ attrWidth: 400, inListAncestor: false, dpr: 1 }),
+        null,
+    );
+    assert.equal(
+        resolveCoverTargetSize({ attrWidth: 0, inListAncestor: false, dpr: 1 }),
+        null,
+    );
+    assert.equal(
+        resolveCoverTargetSize({ attrWidth: 0, clientWidth: 64, inListAncestor: false, dpr: 1 }),
+        '/100x100',
     );
 });
 

@@ -31,7 +31,14 @@ function bundleScript() {
     return runtimeSrc.replace(CORE_INJECT_MARKER, indentedCore);
 }
 
-fs.rmSync(outDir, { recursive: true, force: true });
+const distRoot = path.join(rootDir, 'dist');
+if (fs.existsSync(distRoot)) {
+    for (const entry of fs.readdirSync(distRoot)) {
+        if (entry === 'ym-optimization' || entry === 'ym-turbo-boost' || entry.endsWith('.pext')) {
+            fs.rmSync(path.join(distRoot, entry), { recursive: true, force: true });
+        }
+    }
+}
 fs.cpSync(addonDir, outDir, { recursive: true });
 
 const outScriptPath = path.join(outDir, 'script.js');

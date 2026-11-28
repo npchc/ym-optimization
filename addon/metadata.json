@@ -2,7 +2,7 @@
   "id": "ym-optimization",
   "name": "YM Optimization",
   "description": "Безопасная для визуальных тем PulseSync оптимизация GPU, CPU и RAM Яндекс Музыки: Scroll Boost для плавного скролла на glass-темах, мягкий режим 2-го монитора, 0% GPU при сворачивании, автопауза видео-обоев, нативный контроль WebGL «Моей Волны», даунскейл обложек и блокировка трекеров.",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "npchc",
   "type": "script",
   "image": "Assets/logo.png",

@@ -309,6 +309,42 @@ export function pickCoverTargetSize(clientWidth, dpr = 1, isCard = false) {
     return safeDpr > 1.25 ? '/200x200' : '/100x100';
 }
 
+/**
+ * Pure, layout-free cover size decision.
+ * When clientWidth is omitted (e.g. inside Element.prototype.setAttribute),
+ * avoids forcing synchronous layout and relies on attrWidth + DOM ancestors.
+ */
+export function resolveCoverTargetSize({
+    attrWidth = 0,
+    clientWidth,
+    inHighResAncestor = false,
+    inListAncestor = false,
+    inCardAncestor = false,
+    dpr = 1,
+}) {
+    if (inHighResAncestor) return null;
+
+    const safeAttr = Number.isFinite(attrWidth) && attrWidth > 0 ? attrWidth : 0;
+    if (safeAttr > 0) {
+        if (!inListAncestor && safeAttr > 120) return null;
+        return pickCoverTargetSize(safeAttr, dpr, inCardAncestor);
+    }
+
+    if (clientWidth !== undefined) {
+        const safeClient = Number.isFinite(clientWidth) && clientWidth > 0 ? clientWidth : 0;
+        if (safeClient > 0) {
+            if (!inListAncestor && safeClient > 120) return null;
+            return pickCoverTargetSize(safeClient, dpr, inCardAncestor);
+        }
+    }
+
+    if (inListAncestor) {
+        return pickCoverTargetSize(0, dpr, inCardAncestor);
+    }
+
+    return null;
+}
+
 export function rewriteCoverUrl(rawVal, targetSize) {
     if (typeof rawVal !== 'string' || !rawVal || !targetSize) return rawVal;
     if (!COVER_HOST_RE.test(rawVal) || !COVER_SIZE_TEST_RE.test(rawVal)) return rawVal;

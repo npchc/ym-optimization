@@ -1,6 +1,6 @@
 {
   "name": "ym-optimization",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "description": "Theme-safe GPU, CPU and RAM optimizer addon for Yandex Music Desktop (PulseSync).",
@@ -14,8 +14,9 @@
     "build": "node ./scripts/build.mjs",
     "install:addon": "node ./scripts/build.mjs && node ./scripts/install.mjs",
     "pack:pext": "node ./scripts/build.mjs && node ./scripts/pack-pext.mjs",
+    "bench": "node ./scripts/bench.mjs",
     "test": "node --test ./tests/*.test.mjs",
-    "check": "node --check ./src/core.js && node --check ./src/script.js && node --check ./scripts/build.mjs && node --check ./scripts/install.mjs && node --check ./scripts/pack-pext.mjs && npm test"
+    "check": "node --check ./src/core.js && node --check ./src/script.js && node --check ./scripts/build.mjs && node --check ./scripts/install.mjs && node --check ./scripts/pack-pext.mjs && node --check ./scripts/bench.mjs && npm test"
   },
   "engines": {
     "node": ">=20.0.0"

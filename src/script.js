@@ -518,7 +518,7 @@
                 this.tagName === 'IMG' &&
                 (lower === 'src' || lower === 'srcset')
             ) {
-                const rewritten = maybeDownscaleCoverUrl(this, String(value));
+                const rewritten = maybeDownscaleCoverUrl(this, String(value), false);
                 if (rewritten !== value) {
                     return origSetAttribute.call(this, name, rewritten);
                 }
@@ -548,23 +548,30 @@
     // =========================================================================
     // 7. Image Optimizer + Smart DPR-Aware List Cover Downscaler
     // =========================================================================
-    function isSmallListCover(img) {
-        if (!img || img.tagName !== 'IMG') return false;
-        if (img.closest?.(HIGH_RES_COVER_ANCESTORS)) return false;
-        if (img.closest?.(LIST_COVER_ANCESTORS)) return true;
-        const w = img.clientWidth || Number(img.getAttribute('width')) || 0;
-        return w > 0 && w <= 120;
-    }
-
-    function maybeDownscaleCoverUrl(img, rawVal) {
+    function maybeDownscaleCoverUrl(img, rawVal, allowLayoutRead = false) {
+        if (!img || img.tagName !== 'IMG') return rawVal;
         if (!rawVal || !COVER_HOST_RE.test(rawVal) || !COVER_SIZE_TEST_RE.test(rawVal)) return rawVal;
-        if (!isSmallListCover(img)) return rawVal;
-        const isCard = Boolean(img.closest?.(CARD_COVER_ANCESTORS));
-        const targetSize = pickCoverTargetSize(img.clientWidth || 0, window.devicePixelRatio || 1, isCard);
+
+        const inHighResAncestor = Boolean(img.closest?.(HIGH_RES_COVER_ANCESTORS));
+        if (inHighResAncestor) return rawVal;
+
+        const inListAncestor = Boolean(img.closest?.(LIST_COVER_ANCESTORS));
+        const inCardAncestor = Boolean(img.closest?.(CARD_COVER_ANCESTORS));
+        const attrWidth = Number(img.getAttribute('width')) || 0;
+        const clientWidth = allowLayoutRead ? img.clientWidth || 0 : undefined;
+
+        const targetSize = resolveCoverTargetSize({
+            attrWidth,
+            clientWidth,
+            inHighResAncestor,
+            inListAncestor,
+            inCardAncestor,
+            dpr: window.devicePixelRatio || 1,
+        });
         return rewriteCoverUrl(rawVal, targetSize);
     }
 
-    function optimizeImageNode(img) {
+    function optimizeImageNode(img, allowLayoutRead = true) {
         if (!img || img.tagName !== 'IMG') return;
         if (effective.optimizeImages) {
             if (!img.hasAttribute('loading')) origSetAttribute.call(img, 'loading', 'lazy');
@@ -575,7 +582,7 @@
         for (const attr of ['src', 'srcset']) {
             const current = img.getAttribute(attr);
             if (!current) continue;
-            const next = maybeDownscaleCoverUrl(img, current);
+            const next = maybeDownscaleCoverUrl(img, current, allowLayoutRead);
             if (next !== current) {
                 img.dataset.ymoptScaled = '1';
                 origSetAttribute.call(img, attr, next);
@@ -586,39 +593,120 @@
     function optimizeExistingImages() {
         if (!effective.optimizeImages && !effective.downscaleListCovers) return;
         const imgs = document.querySelectorAll('img');
-        for (const img of imgs) optimizeImageNode(img);
+        for (const img of imgs) optimizeImageNode(img, true);
     }
 
-    function processAddedNode(node) {
+    // Coalesce MutationObserver work: trackers/videos in microtask, images/canvas once per frame
+    const pendingMicrotaskNodes = new Set();
+    const pendingFrameNodes = new Set();
+    let microtaskScheduled = false;
+    let frameTimerId = null;
+    let frameRafId = null;
+    let needsVibeTagBatch = false;
+
+    function flushMicrotaskBatch() {
+        microtaskScheduled = false;
+        if (disposed || !effective.enabled || pendingMicrotaskNodes.size === 0) {
+            pendingMicrotaskNodes.clear();
+            return;
+        }
+        const nodes = Array.from(pendingMicrotaskNodes);
+        pendingMicrotaskNodes.clear();
+
+        for (const node of nodes) {
+            if (!node.isConnected) continue;
+            if (effective.blockTrackers && isTrackerNode(node)) {
+                neutralizeTrackerNode(node, 'mutation');
+                continue;
+            }
+            if (node.tagName === 'VIDEO') {
+                syncDecorativeVideos(node);
+                continue;
+            }
+            if (node.childElementCount > 0) {
+                if (effective.blockTrackers) {
+                    for (const f of node.querySelectorAll('iframe, script')) {
+                        if (isTrackerNode(f)) neutralizeTrackerNode(f, 'mutation-subtree');
+                    }
+                }
+                if (node.querySelector('video')) {
+                    syncDecorativeVideos(node);
+                }
+            }
+        }
+    }
+
+    function flushFrameBatch() {
+        frameRafId = null;
+        frameTimerId = null;
+        if (disposed || !effective.enabled) {
+            pendingFrameNodes.clear();
+            needsVibeTagBatch = false;
+            return;
+        }
+
+        const imgsToOptimize = [];
+        for (const node of pendingFrameNodes) {
+            if (!node.isConnected) continue;
+            if (node.tagName === 'IMG') {
+                imgsToOptimize.push(node);
+            } else if (node.tagName === 'CANVAS') {
+                needsVibeTagBatch = true;
+            } else if (node.childElementCount > 0) {
+                if (effective.optimizeImages || effective.downscaleListCovers) {
+                    for (const img of node.querySelectorAll('img')) {
+                        imgsToOptimize.push(img);
+                    }
+                }
+                if (node.querySelector('canvas')) {
+                    needsVibeTagBatch = true;
+                }
+            }
+        }
+        pendingFrameNodes.clear();
+
+        if (needsVibeTagBatch) {
+            needsVibeTagBatch = false;
+            tagVibeCanvases();
+        }
+        if (imgsToOptimize.length > 0 && (effective.optimizeImages || effective.downscaleListCovers)) {
+            for (const img of imgsToOptimize) {
+                optimizeImageNode(img, true);
+            }
+        }
+    }
+
+    function enqueueAddedNode(node) {
         if (!node || node.nodeType !== 1) return;
+
+        // Neutralize direct tracker elements immediately before load
         if (effective.blockTrackers && isTrackerNode(node)) {
             neutralizeTrackerNode(node, 'mutation');
             return;
         }
-        if (node.tagName === 'IMG') {
-            optimizeImageNode(node);
-            return;
-        }
-        if (node.tagName === 'CANVAS') {
-            tagVibeCanvases();
-            return;
-        }
-        if (node.tagName === 'VIDEO') {
-            syncDecorativeVideos(node);
-            return;
-        }
-        if (node.childElementCount === 0) return;
 
-        if (effective.blockTrackers) {
-            for (const f of node.querySelectorAll('iframe, script')) {
-                if (isTrackerNode(f)) neutralizeTrackerNode(f, 'mutation-subtree');
+        const tag = node.tagName;
+        if (tag === 'VIDEO' || node.childElementCount > 0) {
+            pendingMicrotaskNodes.add(node);
+            if (!microtaskScheduled) {
+                microtaskScheduled = true;
+                queueMicrotask(flushMicrotaskBatch);
             }
         }
-        if (effective.optimizeImages || effective.downscaleListCovers) {
-            for (const img of node.querySelectorAll('img')) optimizeImageNode(img);
+
+        if (tag === 'CANVAS') {
+            needsVibeTagBatch = true;
+        } else if (tag === 'IMG' || node.childElementCount > 0) {
+            pendingFrameNodes.add(node);
         }
-        if (node.querySelector('canvas')) tagVibeCanvases();
-        if (node.querySelector('video')) syncDecorativeVideos(node);
+
+        if ((needsVibeTagBatch || pendingFrameNodes.size > 0) && frameRafId === null && frameTimerId === null) {
+            if (document.hidden) {
+                frameTimerId = window.setTimeout(flushFrameBatch, 50);
+            } else {
+                frameRafId = origRAF(flushFrameBatch);
+            }
+        }
     }
 
     let domObserver = null;
@@ -628,13 +716,24 @@
             if (disposed || !effective.enabled) return;
             for (const m of mutations) {
                 if (m.type !== 'childList' || m.addedNodes.length === 0) continue;
-                for (const node of m.addedNodes) processAddedNode(node);
+                for (const node of m.addedNodes) enqueueAddedNode(node);
             }
         });
         domObserver.observe(document.documentElement, { childList: true, subtree: true });
         cleanups.push(() => {
             domObserver?.disconnect();
             domObserver = null;
+            pendingMicrotaskNodes.clear();
+            pendingFrameNodes.clear();
+            needsVibeTagBatch = false;
+            if (frameRafId !== null) {
+                origCancelRAF(frameRafId);
+                frameRafId = null;
+            }
+            if (frameTimerId !== null) {
+                window.clearTimeout(frameTimerId);
+                frameTimerId = null;
+            }
         });
     }
 

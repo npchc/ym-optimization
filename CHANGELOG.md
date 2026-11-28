@@ -2,6 +2,16 @@
 
 Все заметные изменения в **YM Optimization** документируются в этом файле.
 
+## [1.2.1] - 2026-11-28
+
+### Исправлено и оптимизировано
+- **Убран forced synchronous layout в `Element.prototype.setAttribute`:** на горячем пути смены `src`/`srcset` больше не читается `img.clientWidth`; размер обложки определяется по DOM-контексту и атрибуту `width` через `resolveCoverTargetSize()` (`src/core.js`), а геометрическая проверка отложена в батч-проход кадра.
+- **Батчинг `MutationObserver` (`src/script.js`):** добавленные узлы коалесцируются в микротаску (трекеры/`<video>`) и `rAF` (обложки/канвасы) — `tagVibeCanvases()` вызывается не чаще одного раза за батч вместо скана на каждую мутацию.
+- **Очистка артефактов сборки (`scripts/build.mjs`):** перед сборкой удаляются устаревшие каталоги (`dist/ym-turbo-boost`) и старые `.pext`.
+
+### Добавлено
+- **Воспроизводимый авто-бенчмарк (`npm run bench` / `scripts/bench.mjs`):** многопроходный замер (`Baseline` / `Balanced` / `Ultra` × `Active Idle` / `Scroll` / `2nd Monitor Unfocused` / `Hidden`) через CDP и счётчики Windows с фильтрацией GPU 3D по PID и публикацией медианы по 3 прогонам в `README.md`.
+
 ## [1.2.0] - 2026-11-28
 
 ### Изменено
